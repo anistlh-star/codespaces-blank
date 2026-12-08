@@ -5,7 +5,6 @@ import Category from "../models/Category.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { deleteImage } from "./imageController.js";
 import mongoose from "mongoose";
-import { reIngestProduct } from "../config/vectorService.js";
 import { getQueryHash } from "../utils/hash.js";
 import { KEYS } from "../cache/keys.js";
 import { TTL } from "../cache/ttl.js";
@@ -302,6 +301,11 @@ export const UpdateProduct = asyncHandler(async (req, res) => {
 
   const updateData = {};
   const { id } = req.params;
+  const existingProduct = await Product.findById(id);
+  if (!existingProduct) return res.status(404).json({ success: false, message: "Product not found" });
+  const isAdmin = ["admin", "Admin"].includes(req.user?.role);
+  const isOwner = existingProduct.createdBy?.toString() === req.user?._id?.toString();
+  if (!isAdmin && !isOwner) return res.status(403).json({ success: false, message: "You can only edit products you created" });
   // Only set fields that are provided
   if (name) updateData.name = name;
   if (description) updateData.description = description;
@@ -362,9 +366,11 @@ export const DeleteProduct = asyncHandler(async (req, res) => {
       message: "Product not found",
     });
   }
+  const isAdmin = ["admin", "Admin"].includes(req.user?.role);
+  const isOwner = product.createdBy?.toString() === req.user?._id?.toString();
+  if (!isAdmin && !isOwner) return res.status(403).json({ success: false, message: "You can only delete products you created" });
   await invalidateProductCache({ productId: id });
-
-  await deleteImage(product); // should handle array of images
+  await deleteImage(product);
 
   await Product.findByIdAndDelete(req.params.id);
 
