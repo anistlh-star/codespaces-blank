@@ -1,6 +1,6 @@
 // backend/controllers/passwordResetController.js
 import crypto from "crypto";
-import nodemailer from "nodemailer";
+import { sendEmail } from "../services/email/emailService.js";
 import User from "../models/User.js";
 
 // @desc    Request password reset
@@ -38,33 +38,20 @@ export const requestPasswordReset = async (req, res) => {
       ? `${process.env.FRONTEND_URL}/reset/${resetToken}`
       : `http://localhost:80/reset/${resetToken}`;
 
-    // 6. Setup email transporter
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-    });
-
-    // 7. Email content
-    const mailOptions = {
-      from: '"Your Store" <your-email@gmail.com>',
+    // Send via the shared direct email transport; no job queue is required.
+    await sendEmail({
       to: user.email,
       subject: "Password Reset Request",
       html: `
         <h2>Password Reset Request</h2>
         <p>Click the link below to reset your password:</p>
-        <a href="${resetUrl}" style="padding: 10px 20px; background: blue; color: white; text-decoration: none; border-radius: 5px;">
+        <a href="${resetUrl}" style="padding: 10px 20px; background: #2563eb; color: white; text-decoration: none; border-radius: 8px;">
           Reset Password
         </a>
         <p>This link expires in 15 minutes.</p>
         <p>If you didn't request this, ignore this email.</p>
       `,
-    };
-
-    // 8. Send email
-    await transporter.sendMail(mailOptions);
+    });
 
     res.json({ message: "Reset link sent to your email." });
   } catch (error) {

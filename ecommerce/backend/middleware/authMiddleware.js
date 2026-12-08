@@ -62,8 +62,7 @@ export const guestOrUser = async (req, res, next) => {
   if (!user) {
     const sessionId = req.cookies.sessionId;   // ← you'll need cookie-parser
     if (sessionId) {
-      // You can store sessionId → cart in Redis / DB
-      // For now let's assume you already do this in cart controller
+      // Guest cart persistence is not enabled yet.
       req.sessionId = sessionId;
     }
   }

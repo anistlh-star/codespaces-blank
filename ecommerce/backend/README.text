@@ -1,79 +1,38 @@
-run 
-server.js 
-chromadb
-docker (redis)
-if queues then run workers (queueworker ,orderworker....)
+# ElectroHub backend
 
-git add .
-git commit -m "chore: cloud-proof redis connection layers and secure route pipelines"
-git push origin codespace-cautious-umbrella-q75gpxgxpgxw365ww:main2 --force
+## Requirements
+- Node.js 20 or later
+- MongoDB (local or hosted)
+- Optional SMTP/Gmail credentials for email delivery
 
+Redis, BullMQ, ChromaDB, Groq, Hugging Face embeddings, Multer and Docker are not part of this version.
 
-CHROMA DB : 
-npx chromadb run
+## Configure
+1. Copy `.env.example` to `.env`.
+2. Set `MONGO_URI` to your MongoDB connection string.
+3. Set a long random `JWT_SECRET`.
+4. Set `FRONTEND_URL` to the deployed frontend URL.
+5. Add `EMAIL_USER` and `EMAIL_PASS` when email delivery is required.
 
+## Run
+```bash
+npm install
+npm run dev
+```
 
+The API listens on port 5000 by default (or `PORT` if configured).
 
-Step 1 — Check Existing Containers
+## Image uploads
+Product and category image uploads are parsed with Busboy and stored in MongoDB GridFS using the `productImages` bucket. Product requests accept up to five images in the `images` field; category requests accept one image in the `image` field. Each image is limited to 8 MB and must be JPEG, PNG, WebP, GIF or AVIF.
 
-Run:
+New image URLs use `/images/:gridFsObjectId`. Legacy files already present in `uploads/images` continue to be served during the transition. Keep MongoDB persistent and backed up: it now stores product image files as well as application records.
 
-docker ps -a
+## Email and OTP
+Welcome and password-reset emails are sent directly through the configured mail transport. Without email credentials the development JSON transport does not deliver real email.
 
-You’ll see something like:
+OTP records are stored in MongoDB. The endpoint only returns a test OTP outside production; a real SMS provider must be integrated before phone verification can be enabled in production.
 
-CONTAINER ID   IMAGE   NAME
-88d214823452   redis   redis-server
-///////////////////////////////////
-Step 2 — Start Existing Redis Container
-
-If container is stopped:
-
-docker start redis-server
-///////////////////////////////////////
-Step 3 — Verify Running
-docker ps
-
-You should see:
-
-redis-server
-
-running.
-//////////////////////////////////////////
-Step 4 — Open Redis CLI
-docker exec -it redis-server redis-cli
-Step 5 — Test Redis
-
-Inside CLI:
-
-PING
-
-Expected:
-
-PONG
-
-Redis is working correctly.
-
-///////////////
-If You Want Fresh Redis Container
-
-Remove old one:
-
-docker rm -f redis-server
-
-Then recreate:
-
-docker run -d \
-  --name redis-server \
-  -p 6379:6379 \
-  redis
-  //
-  
-  REDIS CACHE StrategIES
-  
-| Strategy           | Meaning               |
-| ------------------ | --------------------- |
-| Cache Aside        | DB first, cache later |
-| Write Through      | DB + cache together   |
-| Write Behind       | cache first, DB later |
-| Cache Invalidation | remove stale cache    |
+## Notes
+- Authentication uses signed JWTs; there is no server-side Redis session store.
+- Product, order, cart and admin reads come directly from MongoDB; Redis caching has been removed.
+- Card payments are not integrated. The current checkout supports Cash on Delivery.

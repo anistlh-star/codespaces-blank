@@ -1,0 +1,107 @@
+/* Shared responsive and interaction polish.
+   Page-specific CSS remains in place; these rules cover cross-page breakpoints. */
+
+:root {
+  --app-content-width: 1440px;
+  --app-gutter: clamp(16px, 3vw, 36px);
+}
+
+#root { min-height: 100vh; }
+.app-main { width: 100%; overflow-x: clip; }
+.prod-list-page .prod-list-container,
+.pdp-wrapper,
+.eh-cart-page,
+.eh-checkout-page {
+  width: min(100% - (var(--app-gutter) * 2), var(--app-content-width));
+}
+.prod-list-page .prod-list-container { grid-template-columns: minmax(190px, 240px) minmax(0, 1fr); }
+.prod-list-page .prod-list-main,
+.prod-list-page .prod-list-products,
+.prod-list-page .prod-list-products > * { min-width: 0; }
+.prod-list-page .prod-list-products--grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+.pdp-wrapper .product-content { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.eh-cart-layout { grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); }
+.eh-checkout-layout { grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); }
+
+.ecom-product-card,
+.product-card,
+.wl-card,
+.cat-dashboard-card,
+.admin-stat-card,
+.eh-summary-card,
+.eh-checkout-form-section {
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ecom-product-card:hover,
+  .product-card:hover,
+  .wl-card:hover,
+  .cat-dashboard-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 36px rgba(16, 24, 40, .10);
+  }
+}
+
+@media (max-width: 1100px) {
+  .prod-list-page .prod-list-container { grid-template-columns: 210px minmax(0, 1fr); gap: 20px; }
+  .pdp-wrapper .product-content { gap: 28px; }
+  .eh-cart-layout { grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; }
+  .eh-checkout-layout { grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; }
+}
+
+@media (max-width: 900px) {
+  .prod-list-page .prod-list-container { grid-template-columns: minmax(0, 1fr); }
+  .prod-list-page .prod-list-sidebar { position: static; width: 100%; }
+  .pdp-wrapper .product-content { grid-template-columns: minmax(0, 1fr); }
+  .pdp-wrapper .image-gallery { max-width: 680px; width: 100%; margin-inline: auto; }
+  .eh-cart-layout,
+  .eh-checkout-layout { grid-template-columns: minmax(0, 1fr); }
+  .eh-cart-summary-column { width: 100%; }
+  .admin-main-content { min-width: 0; }
+  .admin-dashboard-page,
+  .admin-main-content > * { min-width: 0; }
+}
+
+@media (max-width: 640px) {
+  .prod-list-page { padding-inline: 0; }
+  .prod-list-page .prod-list-container { margin: 18px auto; gap: 16px; }
+  .prod-list-page .prod-list-products--grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .prod-list-page .prod-list-controls { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .prod-list-page .prod-list-sort-view-wrapper { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+  .pdp-wrapper { padding: 20px 16px; }
+  .pdp-wrapper .product-content { gap: 22px; }
+  .eh-cart-page,
+  .eh-checkout-page { margin: 22px auto; padding-inline: 16px; }
+  .eh-cart-item { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; padding: 12px; }
+  .eh-cart-item-image { width: 64px; height: 64px; }
+  .eh-cart-item-details { min-width: 0; }
+  .eh-cart-item-subtotal { grid-column: 2; }
+  .eh-quantity-control { grid-column: 2; justify-self: start; }
+  .eh-cart-item-remove { grid-column: 3; grid-row: 1 / span 2; }
+  .eh-checkout-form-section { padding: 20px 16px; }
+  .eh-form-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .admin-topbar { padding-inline: 12px; }
+  .admin-topbar-title { font-size: 1rem; }
+  .admin-main-content { padding: 12px; overflow-x: auto; }
+  .admin-dashboard-grid,
+  .admin-dashboard-charts,
+  .admin-dashboard-tables { grid-template-columns: minmax(0, 1fr); }
+  .ecom-footer-grid { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+}
+
+@media (max-width: 380px) {
+  .prod-list-page .prod-list-products--grid { grid-template-columns: minmax(0, 1fr); }
+  .ecom-footer-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ecom-product-card,
+  .product-card,
+  .wl-card,
+  .cat-dashboard-card,
+  .admin-stat-card,
+  .eh-summary-card,
+  .eh-checkout-form-section { transition: none; }
+}
