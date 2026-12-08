@@ -234,126 +234,149 @@ export const getSingleProductById = asyncHandler(async (req, res) => {
 });
 export const AddProduct = asyncHandler(async (req, res) => {
   const {
-    name, description, price, stock, category,
-    releaseDate, countryOfOrigin, brand, specifications,
+    name, description, price, stock, category, releaseDate, countryOfOrigin,
+    brand, specifications, salePrice, discountPercentage, featured, onSale, stockStatus,
   } = req.body;
 
+  if (!name?.trim() || !description?.trim()) {
+    return res.status(400).json({ success: false, message: "Product name and description are required" });
+  }
+  if (!mongoose.isValidObjectId(category)) {
+    return res.status(400).json({ success: false, message: "A valid category is required" });
+  }
+  if (!Number.isFinite(Number(price)) || Number(price) < 0 || !Number.isFinite(Number(stock)) || Number(stock) < 0) {
+    return res.status(400).json({ success: false, message: "Price and stock must be valid non-negative numbers" });
+  }
+
   let specsArray = [];
-  if (specifications && typeof specifications == "string") {
+  if (specifications && typeof specifications === "string") {
     try {
       const parsed = JSON.parse(specifications);
       specsArray = parsed.filter((item) => item?.label?.trim() && item?.value?.trim());
-    } catch (error) {
-      logger.error("error parsing the specifications ", error);
+    } catch {
+      return res.status(400).json({ success: false, message: "Product specifications must be valid JSON" });
     }
   }
 
-  if (!name || !description) {
-    logger.warn("name or description required !! ");
-    return res.json({ success: false, message: "name or description required !! " });
+  const images = (req.files || []).map((file) => `/images/${file.filename}`);
+  let product;
+  try {
+    product = await Product.create({
+      name: name.trim(),
+      description: description.trim(),
+      price: Number(price),
+      salePrice: salePrice === undefined || salePrice === "" ? null : Number(salePrice),
+      discountPercentage: discountPercentage === undefined || discountPercentage === "" ? null : Number(discountPercentage),
+      stock: Number(stock),
+      featured: featured === true || featured === "true",
+      onSale: onSale === true || onSale === "true",
+      stockStatus: stockStatus || "in-stock",
+      category,
+      images,
+      releaseDate: releaseDate || undefined,
+      countryOfOrigin: countryOfOrigin?.trim() || null,
+      brand: brand?.trim() || "",
+      specifications: specsArray,
+      createdBy: req.user._id,
+    });
+  } catch (error) {
+    if (images.length) await deleteImage({ images });
+    throw error;
   }
 
-  const images = req.files ? req.files.map((file) => `/images/${file.filename}`) : [];
-
-  const product = await Product.create({
-    name: name.trim(),
-    description: description.trim(),
-    price: Number(price) || 0,
-    stock: Number(stock) || 0,
-    category,
-    images,
-    releaseDate: releaseDate || undefined,
-    countryOfOrigin: countryOfOrigin?.trim(),
-    brand: brand?.trim(),
-    specifications: specsArray,
-    createdBy: req.user._id,
-  });
-
   const populatedProduct = await Product.findById(product._id).populate("category", "name");
+  await invalidateProductCache({ productId: populatedProduct._id, userId: req.user._id });
 
-  // Properly invoke the revamped, targeted cache invalidation cycle
-  await invalidateProductCache({
-    productId: populatedProduct._id,
-    userId: req.user._id
-  });
-
-  res.json({
+  res.status(201).json({
     success: true,
-    message: `product ${name} added `,
+    message: `Product ${name} added successfully`,
     product: populatedProduct,
   });
 });
-export const UpdateProduct = asyncHandler(async (req, res) => {
-  logger.info("Full req.body:", req.body); // ← Add this
-  logger.info("req.body type:", typeof req.body); // should be "object"
-  const {
-    name,
-    description,
-    price,
-    stock,
-    category,
-    brand,
-    countryOfOrigin,
-    releaseDate,
-    specifications,
-  } = req.body;
-  logger.info("Received update data:", req.body.name);
 
-  const updateData = {};
+export const UpdateProduct = asyncHandler(async (req, res) => {
+  const {
+    name, description, price, stock, category, brand, countryOfOrigin,
+    releaseDate, specifications, existingImages, salePrice,
+    discountPercentage, featured, onSale, stockStatus,
+  } = req.body;
   const { id } = req.params;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ success: false, message: "Invalid product ID" });
+  }
+
   const existingProduct = await Product.findById(id);
-  if (!existingProduct) return res.status(404).json({ success: false, message: "Product not found" });
+  if (!existingProduct) {
+    return res.status(404).json({ success: false, message: "Product not found" });
+  }
+
   const isAdmin = ["admin", "Admin"].includes(req.user?.role);
   const isOwner = existingProduct.createdBy?.toString() === req.user?._id?.toString();
-  if (!isAdmin && !isOwner) return res.status(403).json({ success: false, message: "You can only edit products you created" });
-  // Only set fields that are provided
-  if (name) updateData.name = name;
-  if (description) updateData.description = description;
-  if (price) updateData.price = Number(price);
-  if (stock) updateData.stock = Number(stock);
-  if (category) updateData.category = category;
-  if (brand) updateData.brand = brand;
-  if (countryOfOrigin) updateData.countryOfOrigin = countryOfOrigin;
-  if (releaseDate)
-    updateData.releaseDate = releaseDate ? new Date(releaseDate) : undefined;
-  let specsArray = [];
+  if (!isAdmin && !isOwner) {
+    return res.status(403).json({ success: false, message: "You can only edit products you created" });
+  }
 
-  if (specifications && typeof specifications == "string") {
+  const updateData = {};
+  if (name !== undefined) updateData.name = String(name).trim();
+  if (description !== undefined) updateData.description = description;
+  if (price !== undefined && price !== "") updateData.price = Number(price);
+  if (stock !== undefined && stock !== "") updateData.stock = Number(stock);
+  if (category !== undefined && category !== "") updateData.category = category;
+  if (brand !== undefined) updateData.brand = brand.trim();
+  if (countryOfOrigin !== undefined) updateData.countryOfOrigin = countryOfOrigin.trim() || null;
+  if (releaseDate !== undefined && releaseDate !== "") updateData.releaseDate = new Date(releaseDate);
+  if (salePrice !== undefined && salePrice !== "") updateData.salePrice = Number(salePrice);
+  if (discountPercentage !== undefined && discountPercentage !== "") updateData.discountPercentage = Number(discountPercentage);
+  if (featured !== undefined) updateData.featured = featured === true || featured === "true";
+  if (onSale !== undefined) updateData.onSale = onSale === true || onSale === "true";
+  if (stockStatus !== undefined) updateData.stockStatus = stockStatus;
+
+  if (specifications !== undefined) {
     try {
-      const parsed = JSON.parse(specifications);
-      specsArray = parsed.filter(
-        (item) => item?.label?.trim() && item?.value?.trim(),
-      );
-    } catch (error) {
-      logger.error("error parsing the specifications ", error);
+      const parsed = typeof specifications === "string" ? JSON.parse(specifications) : specifications;
+      if (!Array.isArray(parsed)) throw new Error("Specifications must be an array");
+      updateData.specifications = parsed.filter((item) => item?.label?.trim() && item?.value?.trim());
+    } catch {
+      return res.status(400).json({ success: false, message: "Product specifications must be a valid array" });
     }
   }
 
-  if (specsArray.length > 0 || specifications === "[]") {
-    updateData.specifications = specsArray;
+  let keepImages = existingProduct.images || [];
+  if (existingImages !== undefined) {
+    try {
+      const submitted = typeof existingImages === "string" ? JSON.parse(existingImages) : existingImages;
+      if (!Array.isArray(submitted)) throw new Error("Existing images must be an array");
+      const allowed = new Set(existingProduct.images || []);
+      keepImages = submitted.filter((image) => allowed.has(image));
+    } catch {
+      return res.status(400).json({ success: false, message: "Existing images must be a valid array" });
+    }
   }
-  if (req.files?.length > 0) {
-    updateData.images = req.files.map((file) => `/images/${file.filename}`);
-  }
-  const updated = await Product.findByIdAndUpdate(
-    req.params.id,
-    { $set: updateData },
-    { new: true, runValidators: true },
-  ).populate("category", "name");
-  logger.info("Updated product:", updated); // ← Add this
-  if (!updated) {
-    return res.status(404).json({
-      success: false,
-      message: "Product not found",
-    });
-  }
-  await invalidateProductCache({ productId: id });
 
-  // await reIngestProduct(updated._id);
-  res.json({
-    success: true,
-    product: updated,
-  });
+  const newImages = (req.files || []).map((file) => `/images/${file.filename}`);
+  if (existingImages !== undefined || newImages.length) {
+    updateData.images = [...keepImages, ...newImages];
+  }
+
+  let updated;
+  try {
+    updated = await Product.findByIdAndUpdate(
+      id,
+      { $set: updateData },
+      { new: true, runValidators: true },
+    ).populate("category", "name");
+  } catch (error) {
+    if (newImages.length) await deleteImage({ images: newImages });
+    throw error;
+  }
+
+  const retained = new Set(updateData.images || existingProduct.images || []);
+  const removedImages = (existingProduct.images || []).filter((image) => !retained.has(image));
+  if (removedImages.length) await deleteImage({ images: removedImages });
+
+  await invalidateProductCache({ productId: id, userId: existingProduct.createdBy });
+  res.json({ success: true, product: updated });
 });
 
 // DeleteProduct — improved response
