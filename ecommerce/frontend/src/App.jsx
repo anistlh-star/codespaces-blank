@@ -58,9 +58,7 @@ import Contact from "./pages/Misc/Contact.jsx";
 import AboutUs from "./pages/Misc/AboutUs.jsx";
 import ResetPassword from "./pages/Misc/ResetPassword.jsx";
 import ForgotPassword from "./pages/Misc/ForgotPassword.jsx";
-import AIToolsPage from "./pages/AI Tools/AIToolsPage.jsx";
 // import SupportChat from "./components/SupportChat.jsx";
-import ChatBasic from "./pages/Practicepage/ChatBasic.jsx";
 import ProductFormModal from "./pages/AdminPages/ProductComponents/ProductFormModal.jsx";
 import { WishlistProvider } from "../context/WishlistContext.jsx";
 
@@ -141,12 +139,10 @@ function App() {
                 <Route path="contact" element={<Contact />} />
                 <Route path="aboutus" element={<AboutUs />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
-                <Route path="/ai" element={<AIToolsPage />} />
                 <Route
                   path="/reset/:token"
                   element={<ResetPassword />}
                 />
-                <Route path="/practice" element={<ChatBasic />} />
               </Route>
 
               {/* ── Admin routes (protected) ─────────────────────────── */}
