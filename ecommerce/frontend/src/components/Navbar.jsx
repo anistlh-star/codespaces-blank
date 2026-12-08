@@ -73,7 +73,7 @@ const Navbar = () => {
 
             {token ? (
               <div className="ecom-user-dropdown-wrapper">
-                <Link to="/profile" className="ecom-icon-btn" aria-label="Account Profile">
+                <Link to="/userprofile" className="ecom-icon-btn" aria-label="Account Profile">
                   <User size={20} />
                 </Link>
                 <div className="ecom-dropdown-menu">
@@ -118,7 +118,7 @@ const Navbar = () => {
             <Link to="/shop" onClick={closeMenu}>Shop</Link>
             <Link to="/wishlist" onClick={closeMenu}>Wishlist ({wishlistIds.length})</Link>
             <Link to="/cart" onClick={closeMenu}>Cart ({cartItemCount})</Link>
-            {token && <Link to="/profile" onClick={closeMenu}>My Account</Link>}
+            {token && <Link to="/userprofile" onClick={closeMenu}>My Account</Link>}
             {isAdmin && (
               <Link to="/admin" onClick={closeMenu} className="ecom-drawer-admin-link">
                 Admin Settings

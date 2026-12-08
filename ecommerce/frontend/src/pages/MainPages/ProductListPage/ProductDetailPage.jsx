@@ -119,7 +119,7 @@ const ProductDetailPage = () => {
           <h2>{error || "Product not found"}</h2>
           <p>Please go back and select a product.</p>
           <button
-            onClick={() => navigate("/products")}
+            onClick={() => navigate("/shop")}
             style={{
               marginTop: "1rem",
               padding: "0.6rem 1.5rem",

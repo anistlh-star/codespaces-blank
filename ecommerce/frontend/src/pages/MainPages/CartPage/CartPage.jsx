@@ -25,7 +25,7 @@ const CartPage = () => {
           <h2>Your Cart is Empty</h2>
           <p>Explore ElectroHub's premium gadgets and power up your setup today.</p>
           <div className="eh-empty-actions">
-            <Link to="/products" className="eh-btn eh-btn-primary">
+            <Link to="/shop" className="eh-btn eh-btn-primary">
               Browse Tech Specs
             </Link>
             <Link to="/my-orders" className="eh-btn eh-btn-secondary">

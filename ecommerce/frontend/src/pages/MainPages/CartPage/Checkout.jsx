@@ -144,7 +144,7 @@ const CheckoutPage = () => {
           <ShoppingCart size={48} />
           <h1>Checkout Missing Content</h1>
           <p>Your tech cart is currently unallocated.</p>
-          <Link to="/products" className="eh-btn eh-btn-primary">
+          <Link to="/shop" className="eh-btn eh-btn-primary">
             Browse Tech Specs
           </Link>
         </div>

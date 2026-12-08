@@ -35,6 +35,7 @@
   transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .prod-list-card:hover,
   .ecom-product-card:hover,
   .product-card:hover,
   .wl-card:hover,
@@ -59,7 +60,7 @@
   .eh-cart-layout,
   .eh-checkout-layout { grid-template-columns: minmax(0, 1fr); }
   .eh-cart-summary-column { width: 100%; }
-  .admin-main-content { min-width: 0; }
+  .admin-main-content { min-width: 0; flex: 1 1 auto; }
   .admin-dashboard-page,
   .admin-main-content > * { min-width: 0; }
 }
@@ -97,6 +98,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .prod-list-card,
   .ecom-product-card,
   .product-card,
   .wl-card,
@@ -104,4 +106,17 @@
   .admin-stat-card,
   .eh-summary-card,
   .eh-checkout-form-section { transition: none; }
+}
+
+/* Admin dashboard tables: keep the two report panels aligned on wide screens. */
+.admin-dashboard-tables {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+@media (min-width: 1280px) {
+  .admin-dashboard-tables { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1279px) {
+  .admin-dashboard-tables { grid-template-columns: minmax(0, 1fr); }
 }

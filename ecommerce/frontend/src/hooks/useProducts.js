@@ -80,7 +80,7 @@ export const useProducts = (filters = {}) => {
         const newArrivalsRes = await API.get("/products/new-arrivals");
         setBrands(BrandRes.data.result || []);
         setProducts(ProductRes.data.data.products || []);
-        setTotalProductsCount(ProductRes.data.data.TotalProductCount || 0);
+        setTotalProductsCount(ProductRes.data.data.totalAll || 0);
         setTotalProducts(ProductRes.data.data.totalProducts || 0);
         setTotalPages(ProductRes.data.data.totalPages || 1);
         setFeaturedProducts(featuredRes.data.data || []);
