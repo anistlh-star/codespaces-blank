@@ -37,7 +37,9 @@ const CartPage = () => {
     );
   }
 
-  const subtotal = cart.totalAmount || 0;
+  const subtotal = Number(cart.totalAmount || 0);
+  const shippingCost = subtotal > 100 ? 0 : 8.99;
+  const estimatedTotal = subtotal + shippingCost;
 
   return (
     <motion.div 
@@ -139,14 +141,14 @@ const CartPage = () => {
               
               <div className="eh-summary-row eh-shipping-row">
                 <span>Shipping</span>
-                <span className="eh-free-badge">{subtotal > 100 ? "FREE" : "Calculated at next step"}</span>
+                <span className="eh-free-badge">{shippingCost === 0 ? "FREE" : `${shippingCost.toFixed(2)}`}</span>
               </div>
 
               <div className="eh-summary-divider" />
 
               <div className="eh-summary-total-row">
                 <span>Estimated Total</span>
-                <span className="eh-grand-total">${subtotal.toFixed(2)}</span>
+                <span className="eh-grand-total">${estimatedTotal.toFixed(2)}</span>
               </div>
 
               <Link to="/checkout" className="eh-checkout-cta-btn">

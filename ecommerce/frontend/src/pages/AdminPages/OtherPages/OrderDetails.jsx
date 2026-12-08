@@ -37,7 +37,7 @@ const OrderDetails = () => {
         setOrder({
           ...res.data.order,
           subTotal: res.data.subTotal,
-          tax: res.data.tax,
+          shippingAmount: res.data.shippingAmount,
           calculatedTotal: res.data.totalAmount,
         });
       } catch (err) {
@@ -184,16 +184,16 @@ const OrderDetails = () => {
               <h2>Pricing</h2>
               <div className="eh-details-invoice-metrics">
                 <div className="eh-details-invoice-line">
-                  <span>Calculated Cost</span>
-                  <span>${order.subTotal?.toFixed(2) || order.totalAmount.toFixed(2)}</span>
+                  <span>Subtotal</span>
+                  <span>${(order.subTotal ?? order.totalAmount).toFixed(2)}</span>
                 </div>
                 <div className="eh-details-invoice-line">
-                  <span>Surcharge Fee / Tax (5%)</span>
-                  <span>${order.tax?.toFixed(2) || "0.00"}</span>
+                  <span>Shipping</span>
+                  <span>${Number(order.shippingAmount || 0).toFixed(2)}</span>
                 </div>
                 <div className="eh-details-invoice-line eh-details-invoice-grand">
-                  <span>Total price</span>
-                  <span>${order.calculatedTotal?.toFixed(2) || order.totalAmount.toFixed(2)}</span>
+                  <span>Total (no tax)</span>
+                  <span>${(order.calculatedTotal ?? order.totalAmount).toFixed(2)}</span>
                 </div>
               </div>
             </div>

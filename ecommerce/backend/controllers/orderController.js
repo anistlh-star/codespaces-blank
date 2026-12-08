@@ -6,6 +6,7 @@ import Product from "../models/Product.js";
 import mongoose from "mongoose";
 import { KEYS } from "../cache/keys.js";
 import { delCache } from "../cache/cacheService.js";
+import { calculateShipping, roundMoney } from "../utils/orderPricing.js";
 
 
 export const getAllOrders = asyncHandler(async (req, res) => {
@@ -66,7 +67,6 @@ export const UpdateOrder = asyncHandler(async (req, res) => {
     paymentMethod,
     paymentStatus,
     status,
-    totalAmount,
   } = req.body;
 
   if (!mongoose.isValidObjectId(id)) {
@@ -112,7 +112,14 @@ export const UpdateOrder = asyncHandler(async (req, res) => {
   if (paymentMethod !== undefined) order.paymentMethod = paymentMethod;
   if (paymentStatus !== undefined) order.paymentStatus = paymentStatus;
   if (status !== undefined) order.status = status;
-  if (totalAmount !== undefined) order.totalAmount = totalAmount;
+
+  // Never trust a client-supplied total. Recalculate from stored item prices
+  // and the same shipping rule used at checkout whenever the items change.
+  if (items !== undefined) {
+    const subtotal = order.items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
+    order.shippingAmount = calculateShipping(subtotal);
+    order.totalAmount = roundMoney(subtotal + order.shippingAmount);
+  }
 
   await order.save();
   await delCache(KEYS.orderList(order.user._id.toString()));
@@ -165,25 +172,21 @@ export const getOrderById = asyncHandler(async (req, res) => {
     });
   }
 
-  // Calculations
-  const subTotal = order.items.reduce((sum, item) => {
-    // Use populated price if available, fallback to stored snapshot
-    const itemPrice = item.product?.price || item.price;
-    return sum + itemPrice * item.quantity;
-  }, 0);
+  // Use the order's stored unit-price snapshots. Historical orders without
+  // a shippingAmount retain their original total (no retroactive charge).
+  const subTotal = roundMoney(order.items.reduce(
+    (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0),
+    0,
+  ));
+  const shippingAmount = roundMoney(order.shippingAmount || 0);
+  const totalAmount = roundMoney(subTotal + shippingAmount);
 
-  // In real app: tax rate should come from order / settings / shipping country
-  const taxRate = 0.05; // ← consider making this configurable later
-  const tax = subTotal * taxRate;
-  const totalAmount = subTotal + tax;
-
-  // Optional: also return shipping cost, discount etc if your Order model has them
   res.json({
     success: true,
     order,
-    subTotal: Number(subTotal.toFixed(2)),
-    tax: Number(tax.toFixed(2)),
-    totalAmount: Number(totalAmount.toFixed(2)),
+    subTotal,
+    shippingAmount,
+    totalAmount,
   });
 });
 // ─── ADMIN: CREATE ORDER ─────────────────────────────────────────────────
@@ -225,7 +228,7 @@ export const createOrder = asyncHandler(async (req, res) => {
   session.startTransaction();
 
   try {
-    let calculatedTotal = 0;
+    let calculatedSubtotal = 0;
     const orderItems = [];
     const stockBulkOps = [];
 
@@ -242,7 +245,7 @@ export const createOrder = asyncHandler(async (req, res) => {
         throw new Error(`Only ${product.stock} left for ${product.name}`);
       }
 
-      calculatedTotal += product.price * item.quantity;
+      calculatedSubtotal += product.price * item.quantity;
 
       orderItems.push({
         product: product._id,
@@ -260,6 +263,8 @@ export const createOrder = asyncHandler(async (req, res) => {
       });
     }
 
+    const shippingAmount = calculateShipping(calculatedSubtotal);
+    const calculatedTotal = roundMoney(calculatedSubtotal + shippingAmount);
     const order = new Order({
       user,
       items: orderItems,
@@ -275,6 +280,7 @@ export const createOrder = asyncHandler(async (req, res) => {
       paymentMethod,
       paymentStatus: paymentStatus || "pending",
       status: status || "pending",
+      shippingAmount,
       totalAmount: calculatedTotal,
     });
 
@@ -348,7 +354,7 @@ console.log("Placing order for user:", userId, "with body:", req.body);
   session.startTransaction();
 
   try {
-    let calculatedTotal = 0;
+    let calculatedSubtotal = 0;
     const orderItems = [];
     const stockBulkOps = [];
 for (const item of items) {
@@ -364,7 +370,7 @@ for (const item of items) {
     throw new Error(`Only ${product.stock} left for ${product.name}`);
   }
 
-  calculatedTotal += product.price * item.quantity;
+  calculatedSubtotal += product.price * item.quantity;
 
   orderItems.push({
     product: product._id,
@@ -382,6 +388,11 @@ for (const item of items) {
   });
 }
 
+    // Shipping is free for subtotals over $100; otherwise it is $8.99.
+    // The server calculates this from database prices rather than client input.
+    const shippingAmount = calculateShipping(calculatedSubtotal);
+    const calculatedTotal = roundMoney(calculatedSubtotal + shippingAmount);
+
     // ─── 3. Create order ───────────────────────────────────────────────────
     const order = new Order({
       user: userId,
@@ -398,6 +409,7 @@ for (const item of items) {
       paymentMethod,
       paymentStatus: paymentMethod === "cod" ? "pending" : "processing", // sensible default
       status: "pending",
+      shippingAmount,
       totalAmount: calculatedTotal,
     });
 
@@ -423,6 +435,8 @@ for (const item of items) {
       message: "Order placed successfully",
       order: {
         _id: order._id,
+        subTotal: calculatedSubtotal,
+        shippingAmount: order.shippingAmount,
         totalAmount: order.totalAmount,
         status: order.status,
         paymentStatus: order.paymentStatus,

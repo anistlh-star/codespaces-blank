@@ -83,6 +83,13 @@ const orderSchema = new mongoose.Schema(
       default: "pending",
     },
 
+    // Persisted shipping charge (subtotal + shipping, no tax).
+    shippingAmount: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
     // Total order amount
     totalAmount: {
       type: Number,

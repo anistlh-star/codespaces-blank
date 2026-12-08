@@ -11,7 +11,7 @@ const OrderDetailsPage = () => {
   const { id } = useParams();
   const [order, setOrder] = useState(null);
   const [subTotal, setSubTotal] = useState(0);
-  const [tax, setTax] = useState(0);
+  const [shippingAmount, setShippingAmount] = useState(0);
   const [totalAmount, setTotalAmount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -26,7 +26,7 @@ const OrderDetailsPage = () => {
 
         // Prefer backend-calculated values
         setSubTotal(data.subTotal || 0);
-        setTax(data.tax || 0);
+        setShippingAmount(data.shippingAmount ?? data.order?.shippingAmount ?? 0);
         setTotalAmount(data.totalAmount || 0);
 
       } catch (err) {
@@ -74,8 +74,7 @@ const OrderDetailsPage = () => {
       0,
     );
 
-  const calculatedTax = tax || calculatedSubtotal * 0.05;
-  const calculatedTotal = totalAmount || calculatedSubtotal + calculatedTax;
+  const calculatedTotal = totalAmount || calculatedSubtotal + shippingAmount;
 
   const formatDate = (date) =>
     date
@@ -172,7 +171,7 @@ const OrderDetailsPage = () => {
             {shippingAddress?.city || "—"}, {shippingAddress?.state || "—"}{" "}
             {shippingAddress?.zipCode || "—"}
           </p>
-          <p className="order-details-page__note">(Free Shipping)</p>
+          <p className="order-details-page__note">Shipping: ${shippingAmount.toFixed(2)}</p>
         </div>
 
         {/* Payment Method */}
@@ -225,20 +224,20 @@ const OrderDetailsPage = () => {
                 <td colSpan="3" className="order-details-page__tfoot-label">
                   Subtotal
                 </td>
-                <td>${subTotal.toFixed(2)}</td>
+                <td>${calculatedSubtotal.toFixed(2)}</td>
               </tr>
               <tr>
                 <td colSpan="3" className="order-details-page__tfoot-label">
-                  Tax (5%)
+                  Shipping
                 </td>
-                <td>${tax.toFixed(2)}</td>
+                <td>${shippingAmount.toFixed(2)}</td>
               </tr>
               <tr className="order-details-page__total-row">
                 <td colSpan="3" className="order-details-page__tfoot-label">
                   Total
                 </td>
                 <td className="order-details-page__total-amount">
-                  ${totalAmount.toFixed(2)}
+                  ${calculatedTotal.toFixed(2)}
                 </td>
               </tr>
             </tfoot>
