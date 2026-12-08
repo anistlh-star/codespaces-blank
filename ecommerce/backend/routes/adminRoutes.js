@@ -1,7 +1,7 @@
 import express from "express";
 import {protect,admin} from "../middleware/authMiddleware.js";
 import {getAdminStats,RecentOrders,SalesByCategory} from "../controllers/adminController.js";
-import {DeleteProduct,getAllProducts,getPopularProducts,getSingleProductById,UpdateProduct} from "../controllers/productController.js";
+import {AddProduct,DeleteProduct,getAllProducts,getPopularProducts,getSingleProductById,UpdateProduct} from "../controllers/productController.js";
 import {getCategoriesWithCount} from "../controllers/categoryController.js";
 import {deleteOrder,getAllOrders,getOrderById,statusChange,UpdateOrder} from "../controllers/orderController.js";
 import {createUser,deleteUser,getAllUsers,getUserById,updateUser,userRoleChange} from "../controllers/userController.js";
@@ -12,6 +12,7 @@ router.get("/stats",getAdminStats);
 router.get("/salesbycategory",SalesByCategory);
 router.get("/recent-orders",RecentOrders);
 router.get("/products/all",getAllProducts);
+router.post("/products/add",uploadMultiple,AddProduct);
 router.get("/products/popular",getPopularProducts);
 router.get("/products/:id",getSingleProductById);
 router.put("/products/:id",uploadMultiple,UpdateProduct);
